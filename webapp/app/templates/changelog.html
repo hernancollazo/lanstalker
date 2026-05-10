@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Hosts Change Log{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">📝 Hosts Change Log</h1>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Timestamp</th>
+                <th>MAC Address</th>
+                <th>Old IP</th>
+                <th>New IP</th>
+                <th>Change Type</th>
+                <th>Comments</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for changelog, host in entries %}
+            <tr>
+                <td>{{ changelog.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td><code>{{ changelog.mac }}</code></td>
+                <td>{{ changelog.old_ip or '—' }}</td>
+                <td>{{ changelog.new_ip or '—' }}</td>
+                <td>
+                    {% if changelog.change_type == 'new' %}
+                    <span class="badge bg-success">New</span>
+                    {% elif changelog.change_type == 'ip_change' %}
+                    <span class="badge bg-warning text-dark">IP Change</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ changelog.change_type }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if host and host.comments %}
+                    {{ host.comments }}
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
