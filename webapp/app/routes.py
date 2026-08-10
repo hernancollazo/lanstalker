@@ -4,12 +4,29 @@ routes.py - Web routes for displaying network hosts and details.
 
 from flask import render_template, redirect, url_for, request, flash
 from flask_login import login_user, login_required, logout_user
+from collections import defaultdict
+from time import monotonic
 import logging
 import sys
 import ipaddress
 from app import app, db
 from app.models import Host, Port, ChangeLog, User
 from datetime import datetime, timedelta
+
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 60
+
+# Per-IP failed-login tracker: {remote_addr: [fail_count, locked_until_monotonic]}.
+# This is per gunicorn worker process, not shared across workers, so it's
+# best-effort brute-force deterrence rather than a hard guarantee -- acceptable
+# for a single-admin-user LAN appliance. Move to the shared SQLite DB if workers
+# are ever scaled up meaningfully.
+_login_attempts = defaultdict(lambda: [0, 0.0])
+
+
+@app.route("/healthz")
+def healthz():
+    return "ok", 200
 
 
 @app.route("/host/<int:host_id>")
@@ -28,7 +45,6 @@ def host_detail(host_id):
 @login_required
 def hosts():
     """Display all hosts sorted by last_seen."""
-    #    hosts = Host.query.all()
     hosts = Host.query.all()
 
     def ip_sort_key(h):
@@ -109,12 +125,26 @@ def delete_host(host_id):
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        remote_addr = request.remote_addr
+        attempts, locked_until = _login_attempts[remote_addr]
+        now = monotonic()
+        if now < locked_until:
+            flash("Too many failed login attempts. Please try again in a minute.")
+            return render_template("login.html")
+
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         user = User.query.filter_by(username=username).first()
         if user and user.check_password(password):
+            _login_attempts.pop(remote_addr, None)
             login_user(user)
             return redirect(url_for("index"))
+
+        attempts += 1
+        locked_until = (
+            now + LOGIN_LOCKOUT_SECONDS if attempts >= LOGIN_MAX_ATTEMPTS else 0.0
+        )
+        _login_attempts[remote_addr] = [attempts, locked_until]
         flash("Invalid username or password.")
     return render_template("login.html")
 

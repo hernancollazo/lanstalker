@@ -2,6 +2,10 @@
 models.py - SQLAlchemy models for the webapp.
 """
 
+# Host/Port/ChangeLog are duplicated in scanner/app/db.py (separate Docker
+# build contexts, no shared package) -- keep both files in sync when changing
+# the schema. See CLAUDE.md's "Known Issues" section.
+
 from app import db
 from datetime import datetime
 from flask_login import UserMixin

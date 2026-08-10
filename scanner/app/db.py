@@ -1,6 +1,10 @@
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
 from datetime import datetime
+
+# Host/Port/ChangeLog are duplicated in webapp/app/models.py (separate Docker
+# build contexts, no shared package) -- keep both files in sync when changing
+# the schema. See CLAUDE.md's "Known Issues" section.
 
 db = SQLAlchemy()
 
@@ -43,6 +47,16 @@ class ChangeLog(db.Model):
 def init_app(app):
     db.init_app(app)
     with app.app_context():
+
+        @event.listens_for(db.engine, "connect")
+        def _set_sqlite_pragma(dbapi_conn, _):
+            """Enable WAL mode and a busy timeout so the scanner and webapp can
+            share the SQLite file concurrently without "database is locked" errors."""
+            cur = dbapi_conn.cursor()
+            cur.execute("PRAGMA journal_mode=WAL")
+            cur.execute("PRAGMA busy_timeout=10000")
+            cur.close()
+
         db.create_all()
         _migrate()
 
@@ -57,10 +71,6 @@ def _migrate():
             )
         )
         db.session.commit()
-
-
-# def get_all_known_macs():
-#    return [host.mac for host in Host.query.filter(Host.mac != None).all()]
 
 
 def get_all_known_macs():

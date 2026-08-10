@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<nmaprun>
+  <host>
+    <status state="up"/>
+    <address addr="192.168.1.10" addrtype="ipv4"/>
+    <address addr="AA:BB:CC:DD:EE:01" addrtype="mac" vendor="Acme Corp"/>
+    <hostnames>
+      <hostname name="printer.local"/>
+    </hostnames>
+    <os>
+      <osmatch name="Linux 5.X"/>
+    </os>
+    <ports>
+      <port protocol="tcp" portid="80">
+        <state state="open"/>
+        <service name="http" product="nginx" version="1.18.0"/>
+      </port>
+    </ports>
+  </host>
+  <host>
+    <status state="down"/>
+    <address addr="192.168.1.99" addrtype="ipv4"/>
+  </host>
+</nmaprun>

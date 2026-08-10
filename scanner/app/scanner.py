@@ -36,8 +36,6 @@ SCAN_FREQUENCY = int(os.getenv("SCAN_FREQUENCY", 300))
 OFFLINE_THRESHOLD = int(os.getenv("OFFLINE_THRESHOLD", 3))
 DB_PATH = os.getenv("DB_PATH", "/db/network.db")
 XMLS_PATH = os.getenv("XMLS_PATH", "/xmls")
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "TELEGRAM_TOKEN")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "TELEGRAM_CHAT_ID")
 
 if not NETWORK_SEGMENT:
     raise ValueError("NETWORK_SEGMENT environment variable is not set.")
@@ -45,14 +43,6 @@ logging.info(f"Scanning network segment: {NETWORK_SEGMENT}")
 logging.info(f"Scan frequency: {SCAN_FREQUENCY} seconds")
 logging.info(f"Using database at: {DB_PATH}")
 logging.info(f"Processing XMLs from: {XMLS_PATH}")
-
-if TELEGRAM_TOKEN == "TELEGRAM_TOKEN" or TELEGRAM_CHAT_ID == "TELEGRAM_CHAT_ID":
-    logging.warning(
-        "Telegram notifications are disabled. Set TELEGRAM_TOKEN and TELEGRAM_CHAT_ID to enable."
-    )
-    TELEGRAM = False
-else:
-    TELEGRAM = True  # Placeholder if later you add the function to send alerts
 
 # Flask app for DB context
 app = Flask(__name__)
@@ -69,6 +59,7 @@ def run_ping_scan():
             ["nmap", "-sn", "-n", "-oX", "-", NETWORK_SEGMENT],
             capture_output=True,
             text=True,
+            timeout=60,
         )
         if result.returncode != 0:
             logging.error(
@@ -76,6 +67,9 @@ def run_ping_scan():
             )
             return []
         root = ET.fromstring(result.stdout)
+    except subprocess.TimeoutExpired:
+        logging.error("nmap ping scan timed out after 60s")
+        return []
     except ET.ParseError as e:
         logging.error(f"Failed to parse nmap ping scan XML: {e}")
         return []
@@ -112,12 +106,16 @@ def run_full_scan(ip):
             ["nmap", "-sS", "-sV", "--allports", "-T4", "-oX", output_file, ip],
             capture_output=True,
             text=True,
+            timeout=180,
         )
         if result.returncode != 0:
             logging.error(
                 f"nmap full scan of {ip} failed (exit {result.returncode}): {result.stderr.strip()}"
             )
             return
+    except subprocess.TimeoutExpired:
+        logging.error(f"nmap full scan of {ip} timed out after 180s, skipping host")
+        return
     except Exception as e:
         logging.error(f"Failed to run nmap on {ip}: {e}")
         return
