@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
+## [0.11.1] - 2026-08-10
+### Fixed
+- Gunicorn now uses `gthread` workers with an explicit 60s timeout instead of the sync-worker default. This prevents idle keep-alive connections (e.g. a dashboard left open in a browser tab) from being misidentified as hung workers and killed with `WORKER TIMEOUT`.
+
 ## [0.11.0] - 2026-05-10
 ### Changed
 - Webapp now runs under Gunicorn (2 workers) instead of the Flask development server.
