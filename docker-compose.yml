@@ -10,7 +10,7 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
-    cpus: "1.5"
+    cpus: 1.5
     volumes:
       - ./db:/db
       - ./xmls:/xmls
@@ -23,7 +23,7 @@ services:
     ports:
       - "5000:5000"
     mem_limit: 256m
-    cpus: "0.5"
+    cpus: 0.5
     volumes:
       - ./db:/db
     env_file:
